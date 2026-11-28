@@ -159,6 +159,30 @@ Set an active device for the **current terminal session only**. This avoids sele
 ### ⚙️ Standard ADB Passthrough
 Commands like `start-server`, `kill-server`, `connect`, `pair`, `version`, etc., are passed directly to the original `adb` binary.
 
+Calls beginning with native global options, such as `-s`, `-t`, `-d`, `-e`, `-a`, `-H`, or `-P`, are also passed through unchanged. Use `sadb -- <adb arguments...>` to explicitly bypass all wrapper command handling.
+
+### Device Selection Suffix
+Append `-0`, `-1`, or another zero-based device index to a device command, alias, or method. IDs match `sadb devices`; explicit suffixes override the session's active device without changing its lock. Only numeric suffixes select devices; `-a` retains its native meaning. To run on all devices, use the existing interactive selection menu.
+
+```shell
+sadb shell getprop -0
+sadb logcat -1
+sadb install demo.apk -0
+sadb my_workflow 0.5 -1
+sadb active -0                 # Lock the session to device 0
+```
+
+Only the final argument is treated as a selector. Missing device indexes and empty device lists produce an error. Host commands, alias management, and calls beginning with native global options do not consume selection suffixes; `active` accepts one numeric device index, not `-a`.
+
+Native options such as a trailing `-a` are preserved. A final negative integer is still interpreted as a device selector; to pass a literal final `-1`, use explicit passthrough or append the intended device selector:
+
+```shell
+sadb shell ls -a                # Preserve ls -a with normal device selection
+sadb shell ls -a -0             # Run ls -a on device 0
+sadb -s DEMO_SERIAL shell ls -a  # Native global options remain unchanged
+sadb -- shell echo -1           # Forward a literal final -1 directly to adb
+```
+
 ## 💡 Usage Examples
 
 ### Interactive Selection
