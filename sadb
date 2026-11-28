@@ -295,7 +295,9 @@ choose_device() {
     while :; do
         if [[ -z "$input" ]]; then
             # Read first character individually to detect ESC key
-            IFS= read -r -s -n 1 first 2>/dev/null
+            first=""
+            # 读不到输入（stdin 关闭/EOF）时退出，避免无限重复打印提示
+            IFS= read -r -s -n 1 first 2>/dev/null || [[ -n "$first" ]] || exit 0
             if [[ "$first" == $'\e' ]]; then
                 printf "\n" >&2
                 exit 0
@@ -312,7 +314,8 @@ choose_device() {
                 continue
             fi
             # Echo the character back (suppressed by -s) and read the rest of line
-            printf "%s" "$first"
+            # 回显写到 stderr，避免接管道/重定向时混入命令输出
+            printf "%s" "$first" >&2
             IFS= read -r rest
             input="${first}${rest}"
         fi
